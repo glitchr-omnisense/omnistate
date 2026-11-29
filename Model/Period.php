@@ -37,6 +37,12 @@ final readonly class Period implements \Stringable
         return new self($date, $date);
     }
 
+    /** From one whole day to another, both included: "the next twelve months". */
+    public static function between(\DateTimeInterface $from, \DateTimeInterface $to): self
+    {
+        return new self(PartialDate::fromDate($from), PartialDate::fromDate($to));
+    }
+
     /** One date, whole, at both ends. */
     public function isDay(): bool
     {

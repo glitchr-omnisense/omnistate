@@ -18,4 +18,5 @@ return [
     'insee' => ['Omnistate\\Insee\\Tests\\', 'Omnistate\\Insee\\Insee', 'statistics', true],
     'eurostat' => ['Omnistate\\Eurostat\\Tests\\', 'Omnistate\\Eurostat\\Eurostat', 'statistics', true],
     'ecb' => ['Omnistate\\Ecb\\Tests\\', 'Omnistate\\Ecb\\Ecb', 'statistics', true],
+    'france' => ['Omnistate\\France\\Tests\\', 'Omnistate\\France\\France', 'obligations', true],
 ];

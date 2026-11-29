@@ -9,6 +9,7 @@ use Omnistate\Bridge\Symfony\Form\CompanySearchType;
 use Omnistate\Bridge\Symfony\Validator\VatNumberValidator;
 use Omnistate\Ecb\Ecb;
 use Omnistate\Eurostat\Eurostat;
+use Omnistate\France\France;
 use Omnistate\Iana\Bootstrap;
 use Omnistate\Iana\Rdap;
 use Omnistate\Insee\Insee;
@@ -20,6 +21,7 @@ use Omnistate\OpenArchieven\OpenArchieven;
 use Omnistate\Registry\CivilRegistryInterface;
 use Omnistate\Registry\CompanyRegistryInterface;
 use Omnistate\Registry\InternetRegistryInterface;
+use Omnistate\Registry\ObligationRegistryInterface;
 use Omnistate\Registry\ProfessionalRegistryInterface;
 use Omnistate\Registry\StatisticsRegistryInterface;
 use Omnistate\Registry\VatRegistryInterface;
@@ -62,6 +64,10 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_it
  *
  * Statistics sources (omnistate/insee, omnistate/eurostat, omnistate/ecb)
  * are registered when installed and tagged omnistate.statistics_registry.
+ *
+ * Obligation registers (omnistate/france: a French company's legal and
+ * tax calendar) are registered when installed and tagged
+ * omnistate.obligation_registry.
  *
  * An application's own registries (a CompanyRegistryInterface...) are asked
  * too, autoconfigured.
@@ -125,6 +131,7 @@ final class OmnistateBundle extends AbstractBundle
         $builder->registerForAutoconfiguration(ProfessionalRegistryInterface::class)->addTag('omnistate.professional_registry');
         $builder->registerForAutoconfiguration(CivilRegistryInterface::class)->addTag('omnistate.civil_registry');
         $builder->registerForAutoconfiguration(StatisticsRegistryInterface::class)->addTag('omnistate.statistics_registry');
+        $builder->registerForAutoconfiguration(ObligationRegistryInterface::class)->addTag('omnistate.obligation_registry');
 
         $services = $container->services();
         $http = service('http_client');
@@ -167,6 +174,10 @@ final class OmnistateBundle extends AbstractBundle
         foreach ($statistics as $source) {
             $services->set($source)->args([$http])->arg('$timeout', $config['timeout'])->tag('omnistate.statistics_registry');
         }
+        if (class_exists(France::class)) {
+            // Its rules are its own: no HTTP client, nothing to configure.
+            $services->set(France::class)->tag('omnistate.obligation_registry');
+        }
         $internet = null;
         if (class_exists(Rdap::class) && class_exists(Bootstrap::class)) {
             $services->set(Bootstrap::class)->args([$http, null === $config['cache'] ? null : service($config['cache']), $config['timeout']]);
@@ -189,6 +200,7 @@ final class OmnistateBundle extends AbstractBundle
                 [],
                 null,
                 tagged_iterator('omnistate.statistics_registry'),
+                tagged_iterator('omnistate.obligation_registry'),
             ])
             ->public();
 

@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+- Obligations, the family's new capability: what a company owes and by when, from its profile.
+  `Registry\ObligationRegistryInterface` (`name()`, `countries()`, `supports(ObligationQuery)`,
+  `obligations(ObligationQuery)`), the models `ObligationQuery` (a readonly profile: legal form,
+  creation, closing day, tax regime, VAT regime, employees, property, first closing, country, a
+  register's own options; and the period, whole days), `Obligation` (code, title, office, due date,
+  legal basis, the period covered, kind, source, url, confirmed, the date granted online, form,
+  condition, note), the enums `TaxRegime`, `VatRegime` and `ObligationKind`; `Period::between()`;
+  the facade's `obligations($query, ?$registry)` (every register that supports the profile,
+  earliest first), `obligationRegistries(?$country)`, `obligationRegistry($name)`
+  (`Policy\GuardedObligationRegistry`), its `obligations:` argument (last), the bundle's
+  `omnistate.obligation_registry` tag with omnistate/france registered when installed.
+  `RegistryContractTests` checks an obligation register (`obligationQuery()`); a question
+  answered without any request is not read as unavailable. The harness lists omnistate/france
+  (from its checkout only). docs/obligations.md; concepts, configuration, providers, testing,
+  symfony, index, README.
+
 ## [1.0.1] - 2026-11-13
 
 ### Changed

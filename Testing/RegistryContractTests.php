@@ -9,12 +9,14 @@ use Omnisense\Contracts\Policy\DeclaresUsagePolicyInterface;
 use Omnistate\Model\CivilQuery;
 use Omnistate\Model\CivilRecord;
 use Omnistate\Model\Company;
+use Omnistate\Model\ObligationQuery;
 use Omnistate\Model\Professional;
 use Omnistate\Omnistate;
 use Omnistate\Registry\CivilRegistryInterface;
 use Omnistate\Registry\CompanyRegistryInterface;
 use Omnistate\Registry\FacilityRegistryInterface;
 use Omnistate\Registry\InternetRegistryInterface;
+use Omnistate\Registry\ObligationRegistryInterface;
 use Omnistate\Registry\ProfessionalRegistryInterface;
 use Omnistate\Registry\StatisticsRegistryInterface;
 use Omnistate\Registry\VatRegistryInterface;
@@ -28,7 +30,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * suite hands it) and the register's recorded answers. The suite checks each
  * of the family's contracts the registry implements (CompanyRegistryInterface,
  * VatRegistryInterface, ProfessionalRegistryInterface, FacilityRegistryInterface,
- * CivilRegistryInterface, InternetRegistryInterface, StatisticsRegistryInterface), asked through the
+ * CivilRegistryInterface, InternetRegistryInterface, StatisticsRegistryInterface,
+ * ObligationRegistryInterface), asked through the
  * Omnistate facade as an application asks:
  *
  *   final class MatchIdContractTest extends TestCase
@@ -49,12 +52,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * - the family's rule on errors (docs/providers.md): when the register answers HTTP 401, 403,
  *   429, 500, 503, a body that is not what it should be, or cannot be reached, every question is
  *   an UnavailableException - never null, an empty list or an invalid VAT number, which would
- *   read "unavailable" as "not found"; a 429 carries $retryAfter;
+ *   read "unavailable" as "not found"; a 429 carries $retryAfter. A question answered without
+ *   any request (an obligation register whose rules are its own) has nothing to be unavailable;
  * - HTTP 404 on a lookup (a company, a professional, a facility, a record, a domain, a network)
  *   is null: not known;
  * - on the recorded answers: each lookup and search gives models carrying the registry's name as
  *   $source and their identifier, a civil record of a kind the register says it holds, a series
- *   its observations oldest first and its credit, the catalogue datasets;
+ *   its observations oldest first and its credit, the catalogue datasets; obligations due within
+ *   the period asked, earliest first, each with its title, office, legal basis and period;
  * - its usage policy (DeclaresUsagePolicyInterface, the package's policy.json) reads and carries
  *   its name; through the facade, a site's tighter limit refuses the call over it without a
  *   request, and a 429 holds the next call (UsageLimitReachedException, an UnavailableException
@@ -148,10 +153,16 @@ trait RegistryContractTests
         return 'prices';
     }
 
+    /** A company's profile the obligation register supports, some obligation due within its period. */
+    protected function obligationQuery(): ?ObligationQuery
+    {
+        return null;
+    }
+
     public function testItImplementsTheFamilysContractsUnderItsName(): void
     {
         $registry = $this->registry(new MockHttpClient());
-        $contracts = array_filter([CompanyRegistryInterface::class, VatRegistryInterface::class, ProfessionalRegistryInterface::class, FacilityRegistryInterface::class, CivilRegistryInterface::class, InternetRegistryInterface::class, StatisticsRegistryInterface::class], static fn (string $contract) => $registry instanceof $contract);
+        $contracts = array_filter([CompanyRegistryInterface::class, VatRegistryInterface::class, ProfessionalRegistryInterface::class, FacilityRegistryInterface::class, CivilRegistryInterface::class, InternetRegistryInterface::class, StatisticsRegistryInterface::class, ObligationRegistryInterface::class], static fn (string $contract) => $registry instanceof $contract);
         self::assertNotSame([], $contracts, 'a register implements one of the family\'s contracts at least');
         self::assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $this->contractName($registry), 'a short name, its models\' $source');
 
@@ -166,6 +177,12 @@ trait RegistryContractTests
                 self::assertLessThanOrEqual($period->to->year, $period->from->year);
             }
             $registry->hasImages();
+        }
+        if ($registry instanceof ObligationRegistryInterface) {
+            self::assertNotSame([], $registry->countries());
+            foreach ($registry->countries() as $country) {
+                self::assertMatchesRegularExpression('/^[A-Z]{2}$/', $country, 'countries: ISO 3166-1 alpha-2');
+            }
         }
     }
 
@@ -215,6 +232,15 @@ trait RegistryContractTests
             self::assertFalse($registry->supports('not a series id'));
             $refuse(static fn () => $omnistate->series($registry->name().':not a series id'), 'series()');
         }
+        if ($registry instanceof ObligationRegistryInterface) {
+            $query = $this->obligationQuery();
+            self::assertNotNull($query, 'an obligation register: obligationQuery() gives a profile it supports');
+            $elsewhere = new ObligationQuery($query->legalForm, $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, 'AQ', $query->options);
+            self::assertFalse($registry->supports($elsewhere), 'a country it does not know');
+            $refuse(static fn () => $omnistate->obligations($elsewhere), 'obligations()');
+            $unknownForm = new ObligationQuery(new \Omnistate\Model\LegalForm('not a legal form'), $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, $query->country, $query->options);
+            self::assertFalse($registry->supports($unknownForm), 'a legal form it does not know');
+        }
         self::assertSame([], $requests, 'refused before any HTTP request');
     }
 
@@ -232,11 +258,17 @@ trait RegistryContractTests
         $problems = [];
         $asked = 0;
         foreach ($failures as $failure => $response) {
-            $registry = $this->registry(new MockHttpClient(static fn () => $response()));
+            $client = new MockHttpClient(static fn () => $response());
+            $registry = $this->registry($client);
             foreach ($this->questions($registry, $this->omnistate($registry)) as $question => $ask) {
                 ++$asked;
+                $sent = $client->getRequestsCount();
                 try {
                     $answer = $ask();
+                    if ($client->getRequestsCount() === $sent) {
+                        // Answered without asking anyone (rules of its own): nothing was unavailable.
+                        continue;
+                    }
                     $problems[] = \sprintf('%s on %s: answered %s instead of an UnavailableException', $question, $failure, get_debug_type($answer));
                 } catch (UnavailableException $e) {
                     if ('HTTP 429' === $failure && (null === $e->retryAfter || $e->retryAfter <= 0)) {
@@ -349,6 +381,28 @@ trait RegistryContractTests
                 self::assertNotSame('', $dataset->id);
             }
         }
+        if ($registry instanceof ObligationRegistryInterface) {
+            $query = $this->obligationQuery();
+            self::assertNotNull($query, 'an obligation register: obligationQuery() gives a profile it supports');
+            self::assertTrue($registry->supports($query));
+            $obligations = $this->answered(fn () => $this->omnistate($registry)->obligations($query, $name), 'obligations()');
+            self::assertNotSame([], $obligations, 'obligations(): some obligation is due within obligationQuery()\'s period');
+            $previous = null;
+            foreach ($obligations as $obligation) {
+                self::assertSame($name, $obligation->source);
+                self::assertNotSame('', $obligation->code);
+                self::assertNotSame('', $obligation->title);
+                self::assertNotSame('', $obligation->office, 'who it is owed to');
+                self::assertNotSame('', $obligation->legalBasis, 'the texts it rests on');
+                self::assertTrue($query->covers($obligation->dueOn), \sprintf('%s due on %s, within the period asked (%s)', $obligation->code, $obligation->dueOn->format('Y-m-d'), $query->within));
+                self::assertTrue(null === $obligation->onlineDueOn || $obligation->onlineDueOn >= $obligation->dueOn, 'filing online is granted more time, never less');
+                self::assertTrue(null === $previous || $previous->dueOn <= $obligation->dueOn, 'earliest first');
+                if (null !== $obligation->url) {
+                    self::assertMatchesRegularExpression('#^https://#', $obligation->url);
+                }
+                $previous = $obligation;
+            }
+        }
         if ($registry instanceof InternetRegistryInterface) {
             $domain = $this->answered(fn () => $this->omnistate($registry)->domain($this->domainName()), 'domain()');
             self::assertNotNull($domain, 'domain(): the recorded answers know domainName()');
@@ -406,6 +460,10 @@ trait RegistryContractTests
         $ask = array_values($this->questions($registry, $omnistate))[0];
         try {
             $ask();
+            if (0 === $requests) {
+                // Answered without asking anyone: no service, no 429 to honour.
+                return;
+            }
             self::fail('A 429 was an answer.');
         } catch (UnavailableException $e) {
             self::assertNotInstanceOf(UsageLimitReachedException::class, $e, 'the first 429 is the register\'s');
@@ -452,6 +510,9 @@ trait RegistryContractTests
             $questions['series(identifier)'] = fn () => $omnistate->series($registry->name().':'.$this->seriesIdentifier());
             $questions['datasets()'] = fn () => $omnistate->datasets($this->datasetQuery(), $registry->name());
         }
+        if ($registry instanceof ObligationRegistryInterface && null !== $query = $this->obligationQuery()) {
+            $questions['obligations()'] = fn () => $omnistate->obligations($query, $registry->name());
+        }
         if ($registry instanceof InternetRegistryInterface) {
             $questions['domain(identifier)'] = fn () => $omnistate->domain($this->domainName());
             $questions['network(identifier)'] = fn () => $omnistate->network($this->networkAddress());
@@ -474,6 +535,7 @@ trait RegistryContractTests
             professionals: $registry instanceof ProfessionalRegistryInterface ? [$registry] : [],
             civil: $registry instanceof CivilRegistryInterface ? [$registry] : [],
             statistics: $registry instanceof StatisticsRegistryInterface ? [$registry] : [],
+            obligations: $registry instanceof ObligationRegistryInterface ? [$registry] : [],
         );
     }
 
@@ -490,7 +552,7 @@ trait RegistryContractTests
     {
         return $registry instanceof CompanyRegistryInterface || $registry instanceof VatRegistryInterface || $registry instanceof ProfessionalRegistryInterface
             || $registry instanceof FacilityRegistryInterface || $registry instanceof CivilRegistryInterface || $registry instanceof InternetRegistryInterface
-            || $registry instanceof StatisticsRegistryInterface ? $registry->name() : null;
+            || $registry instanceof StatisticsRegistryInterface || $registry instanceof ObligationRegistryInterface ? $registry->name() : null;
     }
 
     /** The suite's HTTP client: the recorded answers (with $notFound, only infrastructureAnswers()), HTTP 404 for anything else. */

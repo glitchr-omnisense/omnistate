@@ -21,6 +21,18 @@ assertions)`. All offline:
   conformance suite `RegistryContractTests` ([Testing](testing.md#the-conformance-suite)), five
   tests each.
 
+## Obligations (2026-11-29)
+
+Run on 2026-11-29 in the harness (PHP 8.4.28, PHPUnit 11.5.58) on omnisense/contracts' checkout
+(019b725) and the twelve registers' checkouts, omnistate/france among them (local, not
+published): `OK (409 tests, 2236 assertions)`; PHPStan at level max on the thirteen packages, no
+error, the core's and omnistate/france's baselines empty; `bare --recorded` lists the obligation
+register; `composer validate`. New: `Tests/Obligations/ObligationsTest.php` (the query, the model,
+the facade's merge, cache and guards), `Tests/Obligations/FakeObligationsContractTest.php` (the
+conformance suite on a register that makes no request), the bundle's wiring of omnistate/france
+(`Tests/Bridge/OmnistateBundleTest.php`). The rules themselves and their sources:
+omnistate/france's docs.
+
 ## Statistics and policies (2026-11-10)
 
 Run on 2026-11-10 in the harness (PHP 8.4.27, PHPUnit 11.5.57) on omnisense/contracts' published

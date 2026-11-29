@@ -23,17 +23,21 @@ use Omnistate\Model\Domain;
 use Omnistate\Model\Facility;
 use Omnistate\Model\Network;
 use Omnistate\Model\IndexChange;
+use Omnistate\Model\Obligation;
+use Omnistate\Model\ObligationQuery;
 use Omnistate\Model\Professional;
 use Omnistate\Model\Series;
 use Omnistate\Model\TimePeriod;
 use Omnistate\Model\VatCheck;
 use Omnistate\Policy\GuardedCivilRegistry;
+use Omnistate\Policy\GuardedObligationRegistry;
 use Omnistate\Policy\GuardedStatisticsRegistry;
 use Omnistate\Policy\Guards;
 use Omnistate\Registry\CivilRegistryInterface;
 use Omnistate\Registry\CompanyRegistryInterface;
 use Omnistate\Registry\FacilityRegistryInterface;
 use Omnistate\Registry\InternetRegistryInterface;
+use Omnistate\Registry\ObligationRegistryInterface;
 use Omnistate\Registry\ProfessionalRegistryInterface;
 use Omnistate\Registry\StatisticsRegistryInterface;
 use Omnistate\Registry\VatRegistryInterface;
@@ -60,6 +64,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *     $omnistate->facility('670001234')?->name;            // a FINESS number
  *     $omnistate->civilRecords(new CivilQuery(familyName: 'Chirac', born: Period::year(1932))); // acts and documents about a person
  *     $omnistate->series('insee:IRL', last: 4)?->latest()?->value;   // the rent reference index's last quarter
+ *     $omnistate->obligations(new ObligationQuery(new LegalForm('6540'), $createdOn, Period::between($today, $inAYear)));  // a company's dated returns, payments and decisions
  */
 final class Omnistate
 {
@@ -73,6 +78,8 @@ final class Omnistate
     private array $civil;
     /** @var list<StatisticsRegistryInterface> */
     private array $statistics;
+    /** @var list<ObligationRegistryInterface> */
+    private array $obligations;
     private readonly Guards $guards;
 
     /**
@@ -84,6 +91,7 @@ final class Omnistate
      * @param array<string, mixed>                    $usage         what the site is (commercial, open_source, contract): a use a register's terms forbid fails at once
      * @param RateLimiterInterface|null               $limiter       where the calls are counted; in memory when null, a shared one across processes
      * @param iterable<StatisticsRegistryInterface>   $statistics    sources of public statistics (INSEE, Eurostat, the ECB), asked in this order
+     * @param iterable<ObligationRegistryInterface>   $obligations   registers of a company's dated legal and tax obligations (omnistate/france)
      */
     public function __construct(
         iterable $companies = [],
@@ -99,12 +107,14 @@ final class Omnistate
         array $usage = [],
         ?RateLimiterInterface $limiter = null,
         iterable $statistics = [],
+        iterable $obligations = [],
     ) {
         $this->companies = array_values([...$companies]);
         $this->vat = array_values([...$vat]);
         $this->professionals = array_values([...$professionals]);
         $this->civil = array_values([...$civil]);
         $this->statistics = array_values([...$statistics]);
+        $this->obligations = array_values([...$obligations]);
         $this->guards = new Guards($policies, $usage, $limiter);
     }
 
@@ -385,6 +395,57 @@ final class Omnistate
         return null === $registry ? null : new GuardedStatisticsRegistry($registry, $this->guards);
     }
 
+    /**
+     * A company's dated obligations within the query's period - its returns,
+     * payments, partners' decisions and filings - earliest first. Asked of
+     * one register when it is named, else of every register installed that
+     * supports the profile, their answers merged.
+     *
+     * @return list<Obligation>
+     *
+     * @throws NotSupportedException no obligation register installed supports that profile (its country, legal form, tax regime)
+     * @throws UnavailableException  a register that asks a service did not get an answer, or its usage policy holds the call
+     */
+    public function obligations(ObligationQuery $query, ?string $registry = null): array
+    {
+        $asked = false;
+        $obligations = [];
+        foreach ($this->obligations as $candidate) {
+            if ((null !== $registry && $candidate->name() !== $registry) || !$candidate->supports($query)) {
+                continue;
+            }
+            $asked = true;
+            array_push($obligations, ...$this->remember('obligations.'.$candidate->name().'.'.$query->key(), $candidate, 'obligations', static fn () => $candidate->obligations($query)));
+        }
+        if (!$asked) {
+            throw new NotSupportedException(null === $registry ? sprintf('No obligation registry installed supports that profile (%s, legal form %s).', $query->country, $query->legalForm->code) : sprintf('The obligation registry "%s" is not installed, or does not support that profile.', $registry));
+        }
+        usort($obligations, static fn (Obligation $a, Obligation $b): int => [$a->dueOn, $a->code] <=> [$b->dueOn, $b->code]);
+
+        return $obligations;
+    }
+
+    /**
+     * The obligation registers installed, those that know that country's
+     * companies (ISO 3166-1 alpha-2) when given; each behind its guard.
+     *
+     * @return list<ObligationRegistryInterface>
+     */
+    public function obligationRegistries(?string $country = null): array
+    {
+        $country = null === $country ? null : strtoupper(trim($country));
+
+        return array_values(array_map(fn (ObligationRegistryInterface $registry): ObligationRegistryInterface => new GuardedObligationRegistry($registry, $this->guards), array_filter($this->obligations, static fn (ObligationRegistryInterface $registry) => null === $country || \in_array($country, $registry->countries(), true))));
+    }
+
+    /** The obligation register of that name, behind its guard; null when it is not installed. */
+    public function obligationRegistry(string $name): ?ObligationRegistryInterface
+    {
+        $registry = $this->registry($name, $this->obligations);
+
+        return null === $registry ? null : new GuardedObligationRegistry($registry, $this->guards);
+    }
+
     public function domain(string $name): ?Domain
     {
         $name = rtrim(mb_strtolower(trim($name)), '.');
@@ -459,7 +520,7 @@ final class Omnistate
     private function registries(): array
     {
         $registries = [];
-        foreach ([...$this->companies, ...$this->vat, ...$this->professionals, ...$this->civil, ...$this->statistics, ...(null === $this->internet ? [] : [$this->internet])] as $registry) {
+        foreach ([...$this->companies, ...$this->vat, ...$this->professionals, ...$this->civil, ...$this->statistics, ...$this->obligations, ...(null === $this->internet ? [] : [$this->internet])] as $registry) {
             $registries[$registry->name()] ??= $registry;
         }
 
@@ -467,7 +528,7 @@ final class Omnistate
     }
 
     /**
-     * @template T of CivilRegistryInterface|StatisticsRegistryInterface
+     * @template T of CivilRegistryInterface|StatisticsRegistryInterface|ObligationRegistryInterface
      *
      * @param list<T> $registries
      *
@@ -520,7 +581,7 @@ final class Omnistate
      *
      * @return T
      */
-    private function remember(string $key, CompanyRegistryInterface|VatRegistryInterface|ProfessionalRegistryInterface|FacilityRegistryInterface|CivilRegistryInterface|InternetRegistryInterface|StatisticsRegistryInterface $registry, string $operation, callable $ask): mixed
+    private function remember(string $key, CompanyRegistryInterface|VatRegistryInterface|ProfessionalRegistryInterface|FacilityRegistryInterface|CivilRegistryInterface|InternetRegistryInterface|StatisticsRegistryInterface|ObligationRegistryInterface $registry, string $operation, callable $ask): mixed
     {
         $name = $registry->name();
         $call = fn () => $this->guards->call($name, $registry, $operation, $ask);

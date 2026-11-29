@@ -19,6 +19,7 @@ family's contracts:
 | `Registry\CivilRegistryInterface` | `countries()`, `kinds()`, `period()`, `hasImages()`, `supports($query)`, `search($query)`, `find($identifier)` | `civilRecords()`, `civilRecord()` |
 | `Registry\InternetRegistryInterface` | `domain($name)`, `network($address)` | `domain()`, `network()` |
 | `Registry\StatisticsRegistryInterface` | `supports($id)`, `series($id, $from, $to, $last, $history)`, `datasets($query, $limit)` | `series()`, `indexChange()`, `datasets()` |
+| `Registry\ObligationRegistryInterface` | `countries()`, `supports($query)`, `obligations($query)` | `obligations()` (no HTTP client needed when its rules are its own: [obligations](obligations.md#writing-one)) |
 
 `name()` is a short name (`annuaire-entreprises`), the `$source` of every model it returns.
 

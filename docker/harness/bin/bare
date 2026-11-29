@@ -53,10 +53,15 @@ $http = !$recorded ? HttpClient::create(['timeout' => 20]) : new MockHttpClient(
 });
 
 // Each registry is given the HTTP client to call with; what it is a registry of says where Omnistate takes it.
-$registries = ['companies' => [], 'vat' => [], 'internet' => [], 'professionals' => [], 'civil' => [], 'statistics' => []];
+$registries = ['companies' => [], 'vat' => [], 'internet' => [], 'professionals' => [], 'civil' => [], 'statistics' => [], 'obligations' => []];
 foreach (require __DIR__.'/../plugins.php' as $slug => [, $class, $kind]) {
     if (class_exists($class)) {
-        $registries[$kind][$slug] = 'iana' === $slug ? new $class($http, new \Omnistate\Iana\Bootstrap($http)) : new $class($http);
+        // An obligation register's rules are its own: no HTTP client.
+        $registries[$kind][$slug] = match (true) {
+            'iana' === $slug => new $class($http, new \Omnistate\Iana\Bootstrap($http)),
+            'obligations' === $kind => new $class(),
+            default => new $class($http),
+        };
     }
 }
 $omnistate = new Omnistate(
@@ -67,6 +72,7 @@ $omnistate = new Omnistate(
     professionals: array_values($registries['professionals']),
     civil: array_values($registries['civil']),
     statistics: array_values($registries['statistics']),
+    obligations: array_values($registries['obligations']),
 );
 
 $day = static fn (?DateTimeImmutable $date) => $date?->format('Y-m-d');

@@ -79,6 +79,7 @@ application's `http_client` service, with `omnistate.timeout`:
 | `Omnistate\OpenArchieven\OpenArchieven` | `http_client`, timeout | `omnistate.civil_registry` |
 | `Omnistate\NationalArchivesUk\NationalArchivesUk` | `http_client`, timeout | `omnistate.civil_registry` |
 | `Omnistate\Nara\Nara` | `http_client`, `nara.api_key`, timeout | `omnistate.civil_registry` |
+| `Omnistate\France\France` | nothing: its rules are its own | `omnistate.obligation_registry` |
 | `Omnistate\Iana\Bootstrap` | `http_client`, the cache pool (or `null`), timeout | - |
 | `Omnistate\Iana\Rdap` | `http_client`, `Bootstrap`, timeout; aliased as `Omnistate\Registry\InternetRegistryInterface` | - |
 
@@ -128,6 +129,8 @@ the packages' registers.
 | `Omnistate\Registry\VatRegistryInterface` | `omnistate.vat_registry` | `vat()` |
 | `Omnistate\Registry\ProfessionalRegistryInterface` | `omnistate.professional_registry` | `professional()`, `professionals()`, and `facility()` when it implements `FacilityRegistryInterface` too |
 | `Omnistate\Registry\CivilRegistryInterface` | `omnistate.civil_registry` | `civilRecords()`, `civilRecord()`, `civilRegistries()`... |
+| `Omnistate\Registry\StatisticsRegistryInterface` | `omnistate.statistics_registry` | `series()`, `indexChange()`, `datasets()`... |
+| `Omnistate\Registry\ObligationRegistryInterface` | `omnistate.obligation_registry` | `obligations()`, `obligationRegistries()`, `obligationRegistry()` |
 
 Two contracts are not autoconfigured: `FacilityRegistryInterface` alone (the facade asks facilities
 only of its professional registers, so a facility register must implement

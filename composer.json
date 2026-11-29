@@ -1,8 +1,8 @@
 {
     "name": "omnisense/omnistate",
     "type": "library",
-    "description": "Omnistate: one contract for what states and registries know - companies, VAT numbers, domains and networks, professionals, civil records, public statistics (the Omnipay of public registers), each register's usage policy enforced.",
-    "keywords": ["company", "registry", "statistics", "sdmx", "insee", "eurostat", "ecb", "irl", "siren", "siret", "vat", "vies", "rdap", "iana", "kyc", "civil registry", "genealogy"],
+    "description": "Omnistate: one contract for what states and registries know - companies, VAT numbers, domains and networks, professionals, civil records, public statistics, a company's dated legal and tax obligations (the Omnipay of public registers), each register's usage policy enforced.",
+    "keywords": ["company", "registry", "statistics", "sdmx", "insee", "eurostat", "ecb", "irl", "siren", "siret", "vat", "vies", "rdap", "iana", "kyc", "civil registry", "genealogy", "obligations", "tax calendar"],
     "license": "MIT",
     "authors": [{"name": "Marco Meyer", "email": "marco.meyer@glitchr.io"}],
     "require": {
@@ -48,7 +48,8 @@
         "omnistate/nara": "The US National Archives Catalog: federal files about a person, with links to their scans, not civil registration (an API key)",
         "omnistate/insee": "French statistics from INSEE's BDM: the rent and lease indices (IRL, ICC, ILC, ILAT), consumer prices, every series by its idBank",
         "omnistate/eurostat": "European statistics from Eurostat's dissemination API (JSON-stat), no key",
-        "omnistate/ecb": "The European Central Bank's statistics (SDMX): euro reference exchange rates, key interest rates, no key"
+        "omnistate/ecb": "The European Central Bank's statistics (SDMX): euro reference exchange rates, key interest rates, no key",
+        "omnistate/france": "A French company's dated legal and tax obligations (SCI, SARL, EURL, SAS, SASU) from its profile: rules of its own, no service asked"
     },
     "autoload": {"psr-4": {"Omnistate\\": ""}, "exclude-from-classmap": ["/Tests/", "/docker/"]},
     "autoload-dev": {"psr-4": {"Omnistate\\Tests\\": "Tests/"}},

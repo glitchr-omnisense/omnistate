@@ -162,7 +162,7 @@ fails on an `UnavailableException` the message names every request that had no r
 
 ### The six tests
 
-`testItImplementsTheFamilysContractsUnderItsName` - the register implements one of the seven
+`testItImplementsTheFamilysContractsUnderItsName` - the register implements one of the eight
 contracts at least, and `name()` is kebab case (`^[a-z0-9]+(-[a-z0-9]+)*$`). A civil register
 declares at least one country, each ISO alpha-2 upper case, at least one kind, as a list, a
 period whose start is not after its end, and a boolean `hasImages()`.
@@ -174,7 +174,8 @@ a company or professional register does not support `not an identifier` and the 
 a civil register does not support a question about `AQ` (Antarctica) nor one with nothing to
 search on, and `civilRecords()` naming it throws; an Internet registry answers `null` for
 `domain('not a domain')`; a statistics source does not support `not a series id` and `series()`
-naming it throws. No request may have been made.
+naming it throws; an obligation register does not support its `obligationQuery()` moved to `AQ`
+nor with an unknown legal form, and `obligations()` throws. No request may have been made.
 
 `testItsUsagePolicyIsDeclaredAndHonoured` - its `policy.json` reads and names it; through the
 facade, a site's limit of one call a minute refuses the second call with no request, and a 429
@@ -185,7 +186,9 @@ implements (through the facade, but `search()` asked of the register itself) is 
 times, each with all requests failing one way: HTTP 401, 403, 429 with `Retry-After: 7`, 500, 503
 with an HTML page, 200 with an HTML page, and a connection error. Each must be an
 `UnavailableException` - not an answer, not another exception - and on the 429 its `retryAfter`
-must be set and positive.
+must be set and positive. A question answered with no request at all (an obligation register
+whose rules are its own) is not a failure: it had nothing to be unavailable; the 429 half of the
+policy test stops there too.
 
 `testNotFoundIsNull` - with only `infrastructureAnswers()` kept and HTTP 404 for the rest, every
 lookup (`company()`, `professional()`, `facility()`, `civilRecord()`, `domain()`, `network()`) is
@@ -200,6 +203,9 @@ identifier and a family name; `facility()` finds `facilityIdentifier()` with a `
 identifier and a name; a civil register supports `civilQuery()`, `civilRecords()` finds records of
 kinds it declares, with its `source`, an identifier and an `http(s)` URL when there is one, and
 `civilRecord(civilIdentifier())` gives back a record carrying that identifier; an Internet
-registry finds `domainName()` (lower case) and `networkAddress()` with a handle.
+registry finds `domainName()` (lower case) and `networkAddress()` with a handle; an obligation
+register supports `obligationQuery()` and `obligations()` gives at least one obligation, each with
+its `source`, a code, a title, an office, a legal basis, a due date within the period asked
+(earliest first), an `onlineDueOn` not before it and an `https` URL when there is one.
 
 Writing a register and running the suite: [Writing a register](providers.md).

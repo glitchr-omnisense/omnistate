@@ -49,7 +49,7 @@ made of the method, the register's name and the normalized question
 ([Configuration](configuration.md#the-cache)). `civilRegistries()`, `civilRegistry()` and
 `civilCountries()` ask no one and are not cached.
 
-## The seven contracts
+## The eight contracts
 
 A register implements one or more interfaces of `Omnistate\Registry\`. Each has `name(): string`,
 a short name in kebab case (`annuaire-entreprises`) that is the `$source` of every model it
@@ -130,6 +130,17 @@ form of it ([statistics](statistics.md)).
 | `supports(string $series): bool` | whether the id is one it reads (an idBank, `EXR/D.USD.EUR.SP00.A`...) |
 | `series(string $series, ?TimePeriod $from, ?TimePeriod $to, ?int $last, bool $history): ?Series` | its metadata and observations, oldest first; `null` when unknown |
 | `datasets(string $query, int $limit = 10): array` | `list<Dataset>` of its catalogue whose id or title holds every word |
+
+### ObligationRegistryInterface
+
+A register of a company's dated legal and tax obligations, from its profile (`omnistate/france`):
+its rules are its own, often with no service to ask ([obligations](obligations.md)).
+
+| Method | |
+|---|---|
+| `countries(): array` | `list<string>`, ISO 3166-1 alpha-2 |
+| `supports(ObligationQuery $query): bool` | its country, a legal form and a tax regime its rules cover |
+| `obligations(ObligationQuery $query): array` | `list<Obligation>` due within the query's period, earliest first |
 
 Every method that asks may throw `UnavailableException`; none returns `null` or `[]` for a
 register that did not answer ([the family's rule](errors.md#the-familys-rule)).

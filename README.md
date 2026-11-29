@@ -16,6 +16,7 @@ $omnistate->professional('10003461033');   // a health professional by RPPS: pro
 $omnistate->facility('580008803');         // a health facility by FINESS
 $omnistate->civilRecords(new CivilQuery(familyName: 'Chirac', born: Period::year(1932)));  // acts and documents about a person
 $omnistate->series('insee:IRL', last: 4);  // public statistics: the rent reference index, INSEE, Eurostat, the ECB
+$omnistate->obligations(new ObligationQuery(new LegalForm('6540'), $createdOn, Period::between($today, $inAYear)));  // a company's dated returns, payments, decisions, filings
 ```
 
 This package holds the contract, the models (`Company`, `Establishment`, `Manager`, `FinancialYear`,
@@ -33,6 +34,7 @@ source package `symfony/http-client`. Each source is a package of its own:
 | `omnistate/matchid` | French deaths since 1970: INSEE's file, through matchID | free, no key |
 | `omnistate/openarchieven` | Births, marriages, deaths and more from Dutch and Belgian archives, with scans: Open Archives | free, no key |
 | `omnistate/national-archives-uk` | Documents about a person in the UK National Archives' catalogue (not civil registration) | free, no key |
+| `omnistate/france` | A French company's dated legal and tax obligations (SCI, SARL, EURL, SAS, SASU), from its profile: rules of its own, each with its legal basis and source | no service |
 | `omnistate/nara` | Federal files about a person in the US National Archives Catalog - pension files, military service, draft cards, naturalization indexes - with links to their scanned pages (not civil registration) | free, API key (10,000 calls a month) |
 
 ## Plain PHP
