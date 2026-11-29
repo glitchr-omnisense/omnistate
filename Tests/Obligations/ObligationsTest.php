@@ -43,6 +43,22 @@ final class ObligationsTest extends TestCase
         self::assertSame('2027-02-28', (new ObligationQuery(new LegalForm('X'), new \DateTimeImmutable('2027-03-01'), Period::between(new \DateTimeImmutable('2027-01-01'), new \DateTimeImmutable('2027-12-31')), '02-29'))->closingIn(2027)->format('Y-m-d'), 'the last day of February');
     }
 
+    public function testTheLanguageAsked(): void
+    {
+        $within = Period::between(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-12-31'));
+        $english = new ObligationQuery(new LegalForm('X'), new \DateTimeImmutable('2020-01-01'), $within);
+        self::assertSame('en', $english->locale, 'English by default');
+        $french = new ObligationQuery(new LegalForm('X'), new \DateTimeImmutable('2020-01-01'), $within, locale: 'fr_FR');
+        self::assertSame('fr-fr', $french->locale);
+        self::assertSame('fr', $french->language());
+        self::assertSame('fr', $french->languageAmong(['en', 'fr']));
+        self::assertSame('en', (new ObligationQuery(new LegalForm('X'), new \DateTimeImmutable('2020-01-01'), $within, locale: 'de'))->languageAmong(['en', 'fr']), 'the register\'s fallback');
+        self::assertNotSame($english->key(), $french->key(), 'another language, another answer kept');
+        self::assertSame('en', (new Obligation('ut.return', 'Annual return', 'The tax office', new \DateTimeImmutable('2026-05-05'), 'Code, art. 1', Period::year(2025), ObligationKind::DECLARATION, 'fake'))->locale);
+        $this->expectException(\InvalidArgumentException::class);
+        new ObligationQuery(new LegalForm('X'), new \DateTimeImmutable('2020-01-01'), $within, locale: 'français');
+    }
+
     public function testAQueryIsOverWholeDays(): void
     {
         foreach ([

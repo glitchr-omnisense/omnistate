@@ -33,6 +33,9 @@ conformance suite on a register that makes no request), the bundle's wiring of o
 (`Tests/Bridge/OmnistateBundleTest.php`). The rules themselves and their sources:
 omnistate/france's docs.
 
+Run again on 2026-11-30 with the obligations' `locale` (English and French): `OK (413 tests, 4513
+assertions)`, PHPStan at level max on the thirteen packages with no error.
+
 ## Statistics and policies (2026-11-10)
 
 Run on 2026-11-10 in the harness (PHP 8.4.27, PHPUnit 11.5.57) on omnisense/contracts' published

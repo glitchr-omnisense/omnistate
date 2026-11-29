@@ -206,6 +206,7 @@ kinds it declares, with its `source`, an identifier and an `http(s)` URL when th
 registry finds `domainName()` (lower case) and `networkAddress()` with a handle; an obligation
 register supports `obligationQuery()` and `obligations()` gives at least one obligation, each with
 its `source`, a code, a title, an office, a legal basis, a due date within the period asked
-(earliest first), an `onlineDueOn` not before it and an `https` URL when there is one.
+(earliest first), an `onlineDueOn` not before it, an `https` URL when there is one and its
+`locale` the language asked or `en`; asked in `zz`, the same obligations in English.
 
 Writing a register and running the suite: [Writing a register](providers.md).

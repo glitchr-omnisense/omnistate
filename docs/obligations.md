@@ -69,8 +69,10 @@ key: the register and `ObligationQuery::key()`).
 | `firstClosingOn` | `?DateTimeInterface` | `null` | the first financial year's closing, when it is not the first closing day after the creation |
 | `country` | `string` | `'FR'` | ISO 3166-1 alpha-2 |
 | `options` | `array<string, scalar\|null>` | `[]` | what a register's rules may use beyond the profile; each register's docs list its keys |
+| `locale` | `string` | `'en'` | the language of the obligations' texts (BCP 47: `fr`, `fr-FR`, `fr_FR`; kept lower case with `-`): a register answers in it when it writes it, in English otherwise |
 
-`from()`, `to()`, `covers($date)`, `closingIn($year)`, `firstClosing()`; `number($key)`,
+`language()` (the locale's first subtag: `fr`), `languageAmong($languages)` (the first of a
+register's languages the locale asks for, else the list's first - its fallback), `from()`, `to()`, `covers($date)`, `closingIn($year)`, `firstClosing()`; `number($key)`,
 `integer($key)`, `flag($key)` read an option (an `InvalidArgumentException` when it is not of
 that type), `has($key)`. The constructor refuses a period open at one end or ending before it
 starts, a closing day that is no day, a first closing before the creation.
@@ -95,8 +97,16 @@ starts, a closing day that is no day, a first closing before the creation.
 | `form` | the form's number (`2072-S-SD`) |
 | `condition` | what it depends on that the profile did not tell ("only if last year's corporate tax exceeded 3,000 €"); `null`: it applies as it is |
 | `note` | how the date was found, a reform under way |
+| `locale` | the language its texts are in: the one asked when the register writes it, `en` otherwise |
 
 `deadline(bool $online = false)`, `isConditional()`.
+
+Its texts - `title`, `office`, `legalBasis`, `condition`, `note` - are in `locale`'s language;
+`code`, `form`, `url`, the dates and the period never change with it. A register writes each
+language in that administration's own terms (omnistate/france: « Déclaration de résultats n° 2072 »,
+« Service des impôts des entreprises »), not as a translation. `Series` carries its source's
+titles by language (`titles`), as the source gives them; an obligation's texts are the register's
+own, so the query says which language to write them in.
 
 A register never returns an obligation it could not verify: it leaves it out and says so in its
 docs. What depends on a figure it was not given is returned with its `condition`, not guessed.
@@ -106,4 +116,6 @@ docs. What depends on a figure it was not given is returned with its `condition`
 An obligation register needs no HTTP client when its rules are its own: the conformance suite
 ([Testing](testing.md#the-conformance-suite)) checks that it makes no request, and gives its
 `obligationQuery()` (a profile it supports, something due within its period) to the facade. Its
-`policy.json` says nothing limits it (`rateLimits: []`).
+`policy.json` says nothing limits it (`rateLimits: []`). The suite checks each obligation's
+`locale` is the language asked or `en`, and that asking in a language no register writes (`zz`)
+gives the same obligations, in English.

@@ -140,7 +140,7 @@ its rules are its own, often with no service to ask ([obligations](obligations.m
 |---|---|
 | `countries(): array` | `list<string>`, ISO 3166-1 alpha-2 |
 | `supports(ObligationQuery $query): bool` | its country, a legal form and a tax regime its rules cover |
-| `obligations(ObligationQuery $query): array` | `list<Obligation>` due within the query's period, earliest first |
+| `obligations(ObligationQuery $query): array` | `list<Obligation>` due within the query's period, earliest first, their texts in the query's `locale` when it writes it, English otherwise |
 
 Every method that asks may throw `UnavailableException`; none returns `null` or `[]` for a
 register that did not answer ([the family's rule](errors.md#the-familys-rule)).

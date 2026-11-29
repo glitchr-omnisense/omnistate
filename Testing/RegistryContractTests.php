@@ -59,7 +59,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * - on the recorded answers: each lookup and search gives models carrying the registry's name as
  *   $source and their identifier, a civil record of a kind the register says it holds, a series
  *   its observations oldest first and its credit, the catalogue datasets; obligations due within
- *   the period asked, earliest first, each with its title, office, legal basis and period;
+ *   the period asked, earliest first, each with its title, office, legal basis and period, in the
+ *   language asked or in English, the same obligations whatever the language;
  * - its usage policy (DeclaresUsagePolicyInterface, the package's policy.json) reads and carries
  *   its name; through the facade, a site's tighter limit refuses the call over it without a
  *   request, and a 429 holds the next call (UsageLimitReachedException, an UnavailableException
@@ -235,10 +236,10 @@ trait RegistryContractTests
         if ($registry instanceof ObligationRegistryInterface) {
             $query = $this->obligationQuery();
             self::assertNotNull($query, 'an obligation register: obligationQuery() gives a profile it supports');
-            $elsewhere = new ObligationQuery($query->legalForm, $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, 'AQ', $query->options);
+            $elsewhere = new ObligationQuery($query->legalForm, $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, 'AQ', $query->options, $query->locale);
             self::assertFalse($registry->supports($elsewhere), 'a country it does not know');
             $refuse(static fn () => $omnistate->obligations($elsewhere), 'obligations()');
-            $unknownForm = new ObligationQuery(new \Omnistate\Model\LegalForm('not a legal form'), $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, $query->country, $query->options);
+            $unknownForm = new ObligationQuery(new \Omnistate\Model\LegalForm('not a legal form'), $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, $query->country, $query->options, $query->locale);
             self::assertFalse($registry->supports($unknownForm), 'a legal form it does not know');
         }
         self::assertSame([], $requests, 'refused before any HTTP request');
@@ -400,7 +401,15 @@ trait RegistryContractTests
                 if (null !== $obligation->url) {
                     self::assertMatchesRegularExpression('#^https://#', $obligation->url);
                 }
+                self::assertContains($obligation->locale, [$query->language(), 'en'], 'in the language asked, or in English');
                 $previous = $obligation;
+            }
+            // A language no register writes: English, the same obligations.
+            $elsewhere = new ObligationQuery($query->legalForm, $query->createdOn, $query->within, $query->closing, $query->taxRegime, $query->vatRegime, $query->hasEmployees, $query->ownsProperty, $query->firstClosingOn, $query->country, $query->options, 'zz');
+            $english = $this->answered(fn () => $this->omnistate($registry)->obligations($elsewhere, $name), 'obligations() in a language it does not write');
+            self::assertSame(array_map(static fn ($o) => $o->code.' '.$o->dueOn->format('Y-m-d'), $obligations), array_map(static fn ($o) => $o->code.' '.$o->dueOn->format('Y-m-d'), $english), 'the language changes the texts, never the obligations');
+            foreach ($english as $obligation) {
+                self::assertSame('en', $obligation->locale, 'English when the language asked is not written');
             }
         }
         if ($registry instanceof InternetRegistryInterface) {

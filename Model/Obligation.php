@@ -20,6 +20,10 @@ namespace Omnistate\Model;
  *     $obligation->dueOn;        // 2026-05-05
  *     $obligation->onlineDueOn;  // 2026-05-20
  *     $obligation->legalBasis;   // "CGI, ann. III, art. 46 B to 46 D; CGI, art. 1649 quater B quater"
+ *
+ * Its texts - title, office, legal basis, condition, note - are in
+ * $locale's language: the one the query asked for when the register writes
+ * it, English otherwise. $code, $form and $url do not change with it.
  */
 final readonly class Obligation
 {
@@ -49,6 +53,8 @@ final readonly class Obligation
         public ?string $condition = null,
         /** Anything else worth reading: how the date was found, a reform under way. */
         public ?string $note = null,
+        /** The language its texts are in: "en", "fr". */
+        public string $locale = 'en',
     ) {
     }
 

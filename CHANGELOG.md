@@ -18,6 +18,10 @@
   answered without any request is not read as unavailable. The harness lists omnistate/france
   (from its checkout only). docs/obligations.md; concepts, configuration, providers, testing,
   symfony, index, README.
+- Obligations in the language asked: `ObligationQuery`'s `locale` (last argument, default `en`;
+  `language()`, `languageAmong()`, part of `key()`), `Obligation`'s `locale` (last argument, the
+  language its texts are in). A register answers in the language asked when it writes it, in
+  English otherwise; `RegistryContractTests` checks it.
 
 ## [1.0.1] - 2026-11-13
 
