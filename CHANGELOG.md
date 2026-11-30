@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 - Obligations, the family's new capability: what a company owes and by when, from its profile.
   `Registry\ObligationRegistryInterface` (`name()`, `countries()`, `supports(ObligationQuery)`,
