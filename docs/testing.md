@@ -207,6 +207,7 @@ registry finds `domainName()` (lower case) and `networkAddress()` with a handle;
 register supports `obligationQuery()` and `obligations()` gives at least one obligation, each with
 its `source`, a code, a title, an office, a legal basis, a due date within the period asked
 (earliest first), an `onlineDueOn` not before it, an `https` URL when there is one and its
-`locale` the language asked or `en`; asked in `zz`, the same obligations in English.
+`locale` the language asked or `en`, no two with the same code and period; asked in `zz`, the
+same obligations in English.
 
 Writing a register and running the suite: [Writing a register](providers.md).

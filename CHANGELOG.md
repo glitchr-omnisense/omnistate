@@ -22,6 +22,8 @@
   `language()`, `languageAmong()`, part of `key()`), `Obligation`'s `locale` (last argument, the
   language its texts are in). A register answers in the language asked when it writes it, in
   English otherwise; `RegistryContractTests` checks it.
+- An obligation register gives no two obligations of an answer the same code and period
+  (`Obligation::$code`'s docblock; `RegistryContractTests` checks it).
 
 ## [1.0.1] - 2026-11-13
 

@@ -60,7 +60,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *   $source and their identifier, a civil record of a kind the register says it holds, a series
  *   its observations oldest first and its credit, the catalogue datasets; obligations due within
  *   the period asked, earliest first, each with its title, office, legal basis and period, in the
- *   language asked or in English, the same obligations whatever the language;
+ *   language asked or in English, the same obligations whatever the language; no two with the
+ *   same code and period (what an application finds an obligation again by, its date aside);
  * - its usage policy (DeclaresUsagePolicyInterface, the package's policy.json) reads and carries
  *   its name; through the facade, a site's tighter limit refuses the call over it without a
  *   request, and a 429 holds the next call (UsageLimitReachedException, an UnavailableException
@@ -389,7 +390,11 @@ trait RegistryContractTests
             $obligations = $this->answered(fn () => $this->omnistate($registry)->obligations($query, $name), 'obligations()');
             self::assertNotSame([], $obligations, 'obligations(): some obligation is due within obligationQuery()\'s period');
             $previous = null;
+            $keys = [];
             foreach ($obligations as $obligation) {
+                $key = $obligation->code.'|'.$obligation->period;
+                self::assertArrayNotHasKey($key, $keys, \sprintf('one obligation per code and period: "%s" twice (an instalment of a series has a code of its own)', $key));
+                $keys[$key] = true;
                 self::assertSame($name, $obligation->source);
                 self::assertNotSame('', $obligation->code);
                 self::assertNotSame('', $obligation->title);

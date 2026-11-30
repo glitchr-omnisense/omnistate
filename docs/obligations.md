@@ -83,7 +83,7 @@ starts, a closing day that is no day, a first closing before the creation.
 
 | Property | |
 |---|---|
-| `code` | the register's stable key: `fr.2072`, `fr.is.instalment`, `fr.vat.ca3.monthly` |
+| `code` | the register's stable key: `fr.2072`, `fr.is.instalment.2`, `fr.vat.ca3.monthly`; with `period`, it names one obligation of an answer - its date aside, so a date corrected later finds the same one (the instalments of a series each have their own code) |
 | `title` | what it is |
 | `office` | who it is owed to: the tax office, the registry, the partners |
 | `dueOn` | the last day, moved past a weekend or a bank holiday where the rule says so |

@@ -28,7 +28,11 @@ namespace Omnistate\Model;
 final readonly class Obligation
 {
     public function __construct(
-        /** The register's stable key for that obligation: "fr.2072", "fr.is.instalment". */
+        /**
+         * The register's stable key for that obligation: "fr.2072", "fr.is.instalment.2". With
+         * $period it names one obligation of an answer - its date aside, so a date corrected
+         * the next year finds the same one: the instalments of a series each have their own.
+         */
         public string $code,
         public string $title,
         /** Who it is owed to: "Service des impôts des entreprises (DGFiP)", "Greffe du tribunal de commerce", "the partners". */
