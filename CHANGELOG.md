@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- Filings, read where the administration shows them: `Registry\FilingStatusInterface` (`name()`,
+  `countries()`, `challenge()`, `signIn()`, `filings()`), a sign-in made by a person there and then;
+  the models `Filing` (an obligation's code and period, filed on, paid on, due on), `SignInChallenge`
+  (the state to give back and the image to copy) and `SignIn` (identifier, password, the image's
+  characters; never serialized, masked when dumped). omnistate/france's `TaxAccount` is the first.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
