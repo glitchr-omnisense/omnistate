@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.0] - 2026-12-02
 
 ### Added
 - Filings, read where the administration shows them: `Registry\FilingStatusInterface` (`name()`,
